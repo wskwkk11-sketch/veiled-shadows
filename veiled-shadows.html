@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Veiled Shadows: Final Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Playfair+Display:ital,wght@0,400;1,500&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #020202;
+            --text-main: #e8e8e8;
+            --text-dim: #aaa;
+            --accent-blood: #9e0e0e;
+            --accent-gold: #d4af37;
+            --accent-insanity: #00fff7;
+            --glass-bg: rgba(10, 10, 14, 0.94);
+            --border-glow: 0 0 10px rgba(212, 175, 55, 0.1);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Playfair Display', serif;
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        #bg-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.25) contrast(1.3) sepia(0.3) blur(1px);
+            transition: all 1.5s ease-in-out;
+            z-index: -1;
+        }
+
+        #flash-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+            transition: opacity 0.2s;
+        }
+
+        /* Main Game Container */
+        #game-interface {
+            width: 95%;
+            max-width: 900px;
+            height: 90vh;
+            height: 90dvh;
+            background: var(--glass-bg);
+            border: 1px solid #333;
+            border-top: 2px solid #555;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9), var(--border-glow);
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            position: relative;
+            border-radius: 4px;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Typography */
+        h1, h2, h3 { font-family: 'Cinzel', serif; margin: 0 0 15px 0; text-shadow: 0 3px 8px black; letter-spacing: 1px; }
+        h1 { color: var(--accent-blood); font-size: 2.5em; line-height: 1.1; }
+        h2 { color: var(--accent-gold); font-size: 1.6em; border-bottom: 1px solid rgba(212, 175, 55, 0.3); padding-bottom: 10px; display: inline-block;}
+        p, li { font-family: 'Lato', sans-serif; font-size: 1.1em; line-height: 1.5; color: var(--text-main); }
+        
+        ul { text-align: left; margin: 15px auto; max-width: 600px; padding-left: 20px; border-left: 2px solid #333; }
+        li { margin-bottom: 10px; }
+        strong { color: var(--accent-gold); font-weight: normal; font-family: 'Cinzel'; }
+
+        /* Stats Bar */
+        header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid #222;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .stat-group { text-align: center; flex: 1; display: flex; flex-direction: column; align-items: center; }
+        .stat-icon { font-size: 1.2em; margin-bottom: 2px; }
+        .stat-label { font-family: 'Cinzel', serif; font-size: 0.6em; letter-spacing: 1px; color: #777; margin-bottom: 5px; text-transform: uppercase; }
+        .stat-bar-bg { width: 80%; height: 4px; background: #111; border-radius: 2px; overflow: hidden; border: 1px solid #333; }
+        .stat-bar-fill { height: 100%; transition: width 0.6s ease; box-shadow: 0 0 5px currentColor; }
+        
+        #fill-faith { background: #27ae60; color: #27ae60; }
+        #fill-sanity { background: #2980b9; color: #2980b9; }
+        #fill-insight { background: #d35400; color: #d35400; }
+
+        /* Content Area */
+        #story-box, #meaning-content {
+            flex: 1;
+            overflow-y: auto;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        #meaning-content { justify-content: flex-start; text-align: left; padding: 10px 20px; }
+        #meaning-content p { margin-bottom: 20px; font-size: 1rem; color: #ccc; }
+
+        /* Quote Box */
+        .quote-box {
+            background: linear-gradient(to right, rgba(138, 3, 3, 0.1), transparent);
+            border-left: 3px solid var(--accent-blood);
+            padding: 15px;
+            margin-top: 20px;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1em;
+            color: #ccc;
+            display: none;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        /* Archetypes Grid */
+        #archetype-grid {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            overflow-y: auto;
+        }
+        
+        .archetype-card {
+            background: linear-gradient(145deg, #111, #1a1a1a);
+            border: 1px solid #333;
+            padding: 15px;
+            width: 140px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            flex: 1 1 140px;
+        }
+        .archetype-card:hover, .archetype-card:active { 
+            border-color: var(--accent-gold); 
+            background: #222;
+        }
+        .arch-title { color: var(--accent-gold); font-family: 'Cinzel'; font-size: 1em; font-weight: bold; display: block; margin-bottom: 5px; }
+        .arch-desc { font-size: 0.8em; color: #888; line-height: 1.3; }
+
+        /* Buttons */
+        #choices-box, #nav-box {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid #222;
+            flex-shrink: 0;
+        }
+        
+        button {
+            background: linear-gradient(90deg, #111, #1c1c1c);
+            border: 1px solid #444;
+            color: var(--text-main);
+            padding: 15px 20px;
+            font-family: 'Cinzel', serif;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            width: 100%;
+        }
+        
+        button.choice-btn { text-align: left; display: flex; justify-content: space-between; align-items: center; text-transform: none; font-family: 'Playfair Display'; font-weight: bold; font-size: 1rem;}
+
+        button:active { transform: scale(0.98); background: #222; }
+        button:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+        button:disabled { opacity: 0.5; cursor: default; pointer-events: none; border-color: #333; }
+        
+        .risk-badge {
+            font-size: 0.6em; background: #8a0303; color: #ffadad; padding: 3px 6px; 
+            border-radius: 2px; font-family: 'Cinzel'; text-transform: uppercase; margin-left: 10px;
+            white-space: nowrap;
+        }
+
+        /* Ending & Meaning Styles */
+        .ending-container {
+            text-align: left; border: 1px solid #333; padding: 20px;
+            background: rgba(0,0,0,0.3); margin-bottom: 20px; position: relative;
+        }
+        #end-quote { font-size: 1.1em; color: var(--text-main); margin: 20px 0; display: block; text-align: center; font-style: italic; }
+        #end-analysis { font-size: 0.9em; color: var(--text-dim); margin-top: 15px; line-height: 1.6; padding-left: 15px; border-left: 2px solid #444; }
+
+        /* States & Animations */
+        button.locked { opacity: 0.5; filter: grayscale(1); }
+        button.locked::after { content: " 🔒"; color: var(--accent-blood); font-size: 0.8em; margin-left: 5px; }
+        
+        .glitch { animation: skew 0.2s infinite steps(2); color: var(--accent-insanity); }
+        .screen { display: none; height: 100%; flex-direction: column; opacity: 0; transition: opacity 0.5s ease; }
+        .active { display: flex; opacity: 1; }
+        .center-screen { justify-content: center; align-items: center; text-align: center; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes skew { 0% { transform: translate(0); } 50% { transform: translate(2px, -1px); } 100% { transform: translate(0); } }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            #game-interface { padding: 20px; width: 100%; height: 100dvh; border: none; border-radius: 0; }
+            h1 { font-size: 2em; }
+            h2 { font-size: 1.4em; }
+            p, li { font-size: 1em; }
+            button.choice-btn { padding: 12px 15px; font-size: 0.95rem; }
+            .archetype-card { padding: 10px; flex: 1 1 100%; display: flex; align-items: center; text-align: left; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-layer"></div>
+    <div id="flash-overlay"></div>
+
+    <div id="game-interface">
+        
+        <div id="screen-welcome" class="screen active center-screen">
+            <h1>Veiled Shadows</h1>
+            <p style="text-transform: uppercase; letter-spacing: 4px; color: var(--accent-gold); font-size: 0.7em; margin-bottom: 20px;">The Gothic Odyssey Edition</p>
+            <p style="max-width: 600px; margin: 0 auto 30px auto; font-style: italic;">
+                "Deep into that darkness peering..."
+            </p>
+            <p style="max-width: 500px; margin: 0 auto 10px auto; color: var(--text-dim); font-size: 0.9em;">
+                A fusion of Hawthorne and Poe.
+            </p>
+            
+            <div id="nav-box" style="margin-top: 30px;">
+                <button class="nav-btn" onclick="showScreen('screen-meaning')" style="border-color: var(--accent-gold);">The Meaning of the Veil</button>
+                <button class="nav-btn" onclick="showScreen('screen-instructions')">Begin Journey</button>
+            </div>
+        </div>
+
+        <div id="screen-meaning" class="screen">
+            <h2>The Burden of Truth</h2>
+            <div id="meaning-content">
+                <p><strong>Philosophical Core:</strong><br>
+                This interactive narrative simulates the tragic trade-off found in American Romanticism: <em style="color:white">The price of Insight is Happiness.</em></p>
+                
+                <p><strong>The "Curse of Insight" Mechanic:</strong><br>
+                In most games, leveling up is good. Here, gaining <strong>Insight</strong> (knowledge of sin and darkness) actively <strong>punishes</strong> you. It locks away the "happy" options because once you know the dark truth about humanity (as Goodman Brown did), you can no longer pretend to be innocent.</p>
+                
+                <p><strong>The Fusion of Souls:</strong><br>
+                You are navigating the tension between Hawthorne's Puritan moralism (the fear of sin) and Poe's psychological terror (the fracture of the mind). You must balance your <strong>Faith</strong> against your <strong>Sanity</strong>.</p>
+                
+                <p style="border-left: 2px solid var(--accent-blood); padding-left: 10px; color: var(--text-main);">
+                    "Ignorance is bliss, but the Truth is a heavy burden. Choose wisely."
+                </p>
+            </div>
+            <div id="nav-box">
+                <button class="nav-btn" onclick="showScreen('screen-welcome')">Back</button>
+            </div>
+        </div>
+
+        <div id="screen-instructions" class="screen center-screen">
+            <h2>Directives</h2>
+            <ul>
+                <li><strong>🛡️ Faith:</strong> Spiritual armor. If 0 = Despair.</li>
+                <li><strong>🧠 Sanity:</strong> Mental grip. If 0 = Madness.</li>
+                <li><strong>👁️ Insight:</strong> Cursed knowledge. High insight <strong>locks</strong> naive hope.</li>
+            </ul>
+            <p style="font-size: 0.85em; color: var(--accent-gold); margin-top: 10px;">
+                <em>Choices are permanent. The forest changes based on your soul.</em>
+            </p>
+            <div id="nav-box" style="margin-top: 20px;">
+                <button class="nav-btn" onclick="showScreen('screen-archetype')">Next</button>
+            </div>
+        </div>
+
+        <div id="screen-archetype" class="screen center-screen">
+            <h2>Select Persona</h2>
+            <div id="archetype-grid">
+                <div class="archetype-card" onclick="selectArchetype('pious')">
+                    <span style="font-size: 1.5em;">🛡️</span>
+                    <div>
+                        <span class="arch-title">The Pious</span>
+                        <span class="arch-desc">High Faith. Ignorant but hopeful.</span>
+                    </div>
+                </div>
+                <div class="archetype-card" onclick="selectArchetype('scholar')">
+                    <span style="font-size: 1.5em;">👁️</span>
+                    <div>
+                        <span class="arch-title">The Scholar</span>
+                        <span class="arch-desc">High Insight. Knows the dark truths.</span>
+                    </div>
+                </div>
+                <div class="archetype-card" onclick="selectArchetype('lover')">
+                    <span style="font-size: 1.5em;">🧠</span>
+                    <div>
+                        <span class="arch-title">The Lover</span>
+                        <span class="arch-desc">High Sanity. Driven by passion.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-game" class="screen">
+            <header>
+                <div class="stat-group">
+                    <span class="stat-icon">🛡️</span>
+                    <div class="stat-bar-bg"><div id="fill-faith" class="stat-bar-fill" style="width: 50%"></div></div>
+                </div>
+                <div class="stat-group">
+                    <span class="stat-icon">🧠</span>
+                    <div class="stat-bar-bg"><div id="fill-sanity" class="stat-bar-fill" style="width: 50%"></div></div>
+                </div>
+                <div class="stat-group">
+                    <span class="stat-icon">👁️</span>
+                    <div class="stat-bar-bg"><div id="fill-insight" class="stat-bar-fill" style="width: 0%"></div></div>
+                </div>
+            </header>
+
+            <div id="story-box">
+                <h2 id="stage-title">Title</h2>
+                <p id="stage-desc">Description...</p>
+                <div id="result-quote" class="quote-box"></div>
+            </div>
+
+            <div id="choices-box"></div>
+        </div>
+
+        <div id="screen-ending" class="screen center-screen" style="justify-content: flex-start;">
+            <h2 id="end-title" style="margin-top: 10px;">Ending</h2>
+            
+            <div class="ending-container">
+                <p id="end-desc" style="margin: 0; font-size: 0.95em;">...</p>
+            </div>
+
+            <span id="end-quote">"Quote"</span>
+            <p id="end-analysis">Analysis...</p>
+
+            <button class="nav-btn" onclick="location.reload()" style="margin-top: 20px;">Re-Enter</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- ASSETS ---
+        const IMAGES = {
+            forest_start: "https://images.unsplash.com/photo-1542259681-d4cd4291c813?q=80&w=1920&auto=format&fit=crop",
+            dark_path: "https://images.unsplash.com/photo-1518063319789-7217e6706b04?q=80&w=1920&auto=format&fit=crop",
+            ritual: "https://images.unsplash.com/photo-1500043204644-768d20653f32?q=80&w=1920&auto=format&fit=crop",
+            forest_manic: "https://images.unsplash.com/photo-1605794214787-1328fb4b6693?q=80&w=1920&auto=format&fit=crop&colorquant=15",
+            forest_despair: "https://images.unsplash.com/photo-1478131143139-49a3e4d60031?q=80&w=1920&auto=format&fit=crop&saturation=-100",
+            sea: "https://images.unsplash.com/photo-1553122961-82569816cb59?q=80&w=1920&auto=format&fit=crop",
+            library: "https://images.unsplash.com/photo-1507842217121-5e9322966bce?q=80&w=1920&auto=format&fit=crop"
+        };
+
+        // --- GAME STATE ---
+        let state = { faith: 50, sanity: 50, insight: 0 };
+
+        // --- DATA ---
+        const STAGES = {
+            0: {
+                title: "The Departure",
+                desc: "Sunset. Faith touches your arm. Her pink ribbons tremble. 'Dearest heart,' she whispers, 'put off your journey until sunrise.'",
+                img: IMAGES.forest_start,
+                choices: [
+                    { text: "Comfort her & Stay. (Req: 0 Insight)", req: {maxInsight: 0}, effect: {}, next: 'early_end', quote: "Ignorance is bliss." },
+                    { text: "Push past her into the night.", effect: {faith:-10, insight:5}, next: 1, quote: "Hawthorne: 'What if the devil himself should be at my very elbow!'" }
+                ]
+            },
+            1: {
+                title: "The Traveler",
+                desc: "A man with a serpent staff meets you. He claims to know your fathers. He offers you the staff.",
+                img: IMAGES.dark_path,
+                choices: [
+                    { text: "Reject it! (Faith Gamble)", type: "gamble", stat: "faith", threshold: 40, success: {text: "You stand firm.", effect: {faith:10, sanity:5}, next: 2, quote: "Hawthorne: 'With heaven above... I will yet stand firm!'"}, fail: {text: "Your doubt betrays you.", effect: {faith:-15, sanity:-10}, next: 2, quote: "He burst into a fit of irrepressible mirth."} },
+                    { text: "Take the staff. (Gain Insight)", effect: {faith:-25, insight:25}, next: 2, quote: "Hawthorne: 'Evil is the nature of mankind.'" }
+                ]
+            },
+            2: {
+                title: "The Communion",
+                desc: "You see the Minister and Goody Cloyse heading toward a profane glow.",
+                img: IMAGES.ritual,
+                choices: [
+                    { text: "Cover your ears in denial.", req: {maxInsight: 35}, effect: {sanity:-15, faith: 5}, next: 'mid_game_judge', quote: "You try to unhear the truth." },
+                    { text: "Watch closely.", effect: {faith:-25, insight:25, sanity:-10}, next: 'mid_game_judge', quote: "Hawthorne: 'They carved no hopeful verse upon his tombstone.'" },
+                    { text: "[SECRET] Search the ruins.", req: {minInsight: 45}, effect: {insight:15}, next: 'hidden_library', quote: "You find a path to older madness." }
+                ]
+            },
+            'stage_3_manic': {
+                title: "The Fracture",
+                desc: "Your mind buckles. Shadows whisper mocking names. Reality is dissolving.",
+                img: IMAGES.forest_manic,
+                choices: [
+                    { text: "Scream at the shadows!", effect: {sanity:-20}, next: 4, quote: "The wind mocks you." },
+                    { text: "Run blindly.", effect: {faith:-10, sanity:-10}, next: 4, quote: "You flee from nothing and everything." }
+                ]
+            },
+            'stage_3_despair': {
+                title: "The Void",
+                desc: "The world is grey. Faith is a lie. You feel nothing but cold emptiness.",
+                img: IMAGES.forest_despair,
+                choices: [
+                    { text: "Keep walking, numbly.", effect: {faith:-20}, next: 4, quote: "Sin is but a name." },
+                    { text: "Sit and wait.", effect: {insight:10, sanity:-10}, next: 4, quote: "Darkness is the only truth." }
+                ]
+            },
+            'hidden_library': {
+                title: "House of Usher",
+                desc: "[SECRET] A crumbling mansion. A Raven sits above the door.",
+                img: IMAGES.library,
+                choices: [
+                    { text: "Read the books.", effect: {sanity:-40, insight:40}, next: 4, quote: "Poe: 'The Fall of the House of Usher...'" },
+                    { text: "Flee.", effect: {sanity:15}, next: 'mid_game_judge', quote: "You escape, but the image remains." }
+                ]
+            },
+            4: {
+                title: "The Sepulchre",
+                desc: "The ocean. A Raven lands on a tombstone near the surf.",
+                img: IMAGES.sea,
+                choices: [
+                    { text: "Plead for hope.", type: "gamble", stat: "sanity", threshold: 60, success: {text: "Silence (Peace).", effect: {faith:10}, next: 'end', quote: "Poe: '...in her tomb by the sounding sea.'"}, fail: {text: "NEVERMORE!", effect: {sanity:-100}, next: 'end', quote: "Poe: '...shall be lifted—nevermore!'"} },
+                    { text: "Accept the silence.", req: {minInsight: 60}, effect: {}, next: 'end_void', quote: "Some things are gone forever." }
+                ]
+            }
+        };
+
+        // --- FUNCTIONS ---
+        function showScreen(id) {
+            if(id === 'screen-game') {
+                 const bg = document.getElementById('bg-layer');
+                 bg.style.opacity = 0;
+                 setTimeout(() => bg.style.opacity = 1, 100);
+            }
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function selectArchetype(type) {
+            if (type === 'pious') { state = {faith: 85, sanity: 70, insight: 0}; }
+            if (type === 'scholar') { state = {faith: 40, sanity: 50, insight: 45}; }
+            if (type === 'lover') { state = {faith: 65, sanity: 85, insight: 15}; }
+            showScreen('screen-game');
+            updateUI();
+            loadStage(0);
+        }
+
+        function loadStage(id) {
+            if (id === 'mid_game_judge') {
+                if (state.sanity < 40) id = 'stage_3_manic';
+                else if (state.faith < 40) id = 'stage_3_despair';
+                else id = 4;
+            }
+            if (id === 'end' || id === 'early_end' || id === 'end_void') { triggerEnding(id); return; }
+
+            const stage = STAGES[id];
+            document.getElementById('bg-layer').style.backgroundImage = `url('${stage.img}')`;
+            document.getElementById('stage-title').innerText = stage.title;
+            document.getElementById('stage-desc').innerText = stage.desc;
+            document.getElementById('result-quote').style.display = 'none';
+
+            const box = document.getElementById('choices-box');
+            box.innerHTML = '';
+
+            stage.choices.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                let label = c.text;
+                if (c.type === 'gamble') label += ` <span class="risk-badge">Risk</span>`;
+                btn.innerHTML = label;
+
+                let locked = false;
+                if (c.req) {
+                    if (c.req.maxInsight !== undefined && state.insight > c.req.maxInsight) locked = true;
+                    if (c.req.minInsight !== undefined && state.insight < c.req.minInsight) locked = true;
+                    if (c.req.maxSanity !== undefined && state.sanity > c.req.maxSanity) locked = true;
+                }
+
+                if (locked) {
+                    btn.classList.add('locked');
+                    btn.disabled = true;
+                } else {
+                    btn.onclick = () => handleChoice(c, id);
+                }
+                
+                if (state.sanity < 35) {
+                    btn.classList.add('glitch');
+                    btn.innerText = glitchText(label);
+                }
+                box.appendChild(btn);
+            });
+        }
+
+        function handleChoice(choice, currentId) {
+            const allBtns = document.querySelectorAll('.choice-btn');
+            allBtns.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+
+            let result = choice;
+            let nextId = choice.next;
+
+            if (choice.type === 'gamble') {
+                const roll = Math.random() * 100;
+                if (roll < (state[choice.stat] + 5)) {
+                    result = choice.success; nextId = choice.success.next; flash('rgba(255,255,255,0.8)');
+                } else {
+                    result = choice.fail; nextId = choice.fail.next; flash('rgba(158, 14, 14, 0.8)');
+                }
+            }
+
+            if (result.effect) {
+                state.faith += (result.effect.faith || 0);
+                state.sanity += (result.effect.sanity || 0);
+                state.insight += (result.effect.insight || 0);
+                ['faith', 'sanity', 'insight'].forEach(k => state[k] = Math.max(0, Math.min(100, state[k])));
+            }
+            updateUI();
+
+            const q = document.getElementById('result-quote');
+            q.innerText = result.quote;
+            q.style.display = 'block';
+
+            setTimeout(() => {
+                if (state.sanity <= 0 && currentId !== 'end') triggerEnding('insanity');
+                else loadStage(nextId);
+            }, 3000);
+        }
+
+        function updateUI() {
+            document.getElementById('fill-faith').style.width = state.faith + '%';
+            document.getElementById('fill-sanity').style.width = state.sanity + '%';
+            document.getElementById('fill-insight').style.width = state.insight + '%';
+            let filter = `brightness(${0.25 + (state.sanity/200)}) contrast(1.3) sepia(${state.insight/150}) blur(${1 - state.sanity/100}px)`;
+            document.getElementById('bg-layer').style.filter = filter;
+        }
+
+        function triggerEnding(type) {
+            showScreen('screen-ending');
+            const title = document.getElementById('end-title');
+            const desc = document.getElementById('end-desc');
+            const quote = document.getElementById('end-quote');
+            const analysis = document.getElementById('end-analysis');
+            document.getElementById('bg-layer').style.backgroundImage = `url('${IMAGES.sea}')`;
+
+            if (type === 'early_end') {
+                title.innerText = "The Hollow Peace";
+                title.style.color = "#fff";
+                desc.innerText = "You refused the call. You lived a quiet life by Faith's side, never knowing what lay in the dark.";
+                quote.innerText = "\"Faith kept me back a while.\"";
+                analysis.innerText = "You chose the path of the Average Man, rejecting the journey. You preserved happiness by remaining ignorant of the darker truths.";
+            } else if (type === 'insanity' || state.sanity <= 0) {
+                title.innerText = "The Raven's Shadow";
+                title.style.color = "var(--accent-insanity)";
+                desc.innerText = "Your mind fractured. Reality dissolved into the Raven's cry.";
+                quote.innerText = "\"And my soul from out that shadow... shall be lifted—nevermore!\"";
+                analysis.innerText = "Like Poe's narrator, grief and obsession overwhelmed your reason. You are trapped in eternal psychological torment.";
+            } else if (type === 'end_void') {
+                title.innerText = "The Stoic's Vigil";
+                title.style.color = "#888"; // Grey/Stoic color
+                desc.innerText = "You did not fight the darkness, nor did you flee. You accepted the silence of the universe.";
+                quote.innerText = "\"All that we see or seem is but a dream within a dream.\"";
+                analysis.innerText = "A unique resolution found in Poe's more philosophical works. You have achieved a form of dark enlightenment—accepting the void without succumbing to madness, but losing all warmth of human faith.";
+            } else if (state.insight > 70 && state.faith < 30) {
+                title.innerText = "The Goodman's Gloom";
+                title.style.color = "var(--accent-blood)";
+                desc.innerText = "You survived, but you now see the secret sin behind every smile. You are forever alone.";
+                quote.innerText = "\"They carved no hopeful verse upon his tombstone.\"";
+                analysis.innerText = "The quintessential Hawthorne ending. You gained Insight but lost Faith. Cynicism has destroyed your capacity for joy.";
+            } else {
+                title.innerText = "The Scarred Survivor";
+                title.style.color = "var(--accent-gold)";
+                desc.innerText = "You emerged changed, but unbroken. You have glimpsed the darkness without being consumed.";
+                quote.innerText = "\"A sadder and a wiser man.\"";
+                analysis.innerText = "A balanced resolution. You navigated the tension between innocence and experience, carrying knowledge without losing your soul.";
+            }
+        }
+
+        function flash(color) {
+            const f = document.getElementById('flash-overlay');
+            f.style.background = color;
+            f.style.opacity = 0.4;
+            setTimeout(() => f.style.opacity = 0, 200);
+        }
+
+        function glitchText(t) {
+            const chars = ['@', '#', '$', '!', '?'];
+            return t.split('').map(c => Math.random() > 0.85 ? chars[Math.floor(Math.random() * chars.length)] : c).join('');
+        }
+        updateUI();
+    </script>
+</body>
+</html>
